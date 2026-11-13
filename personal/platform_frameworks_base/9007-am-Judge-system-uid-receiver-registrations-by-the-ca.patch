@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sibin Silvester <sibinsilva@gmail.com>
+Date: Fri, 13 Nov 2026 16:04:15 +0000
+Subject: [PATCH] am: Judge system-uid receiver registrations by the caller's
+ target SDK
+
+DYNAMIC_RECEIVER_EXPLICIT_EXPORT_REQUIRED is checked per uid, and for
+android.uid.system that resolves against the platform's own target SDK,
+so prebuilt system-uid apps targeting older SDKs crash when they register
+a receiver without RECEIVER_(NOT_)EXPORTED. The ROG Phone 5 AirTriggers
+app (targetSdk 31) crashed this way in GripStrengthAdjustActivity.
+
+For system-uid callers other than android itself, evaluate the change
+against the verified calling package instead. Other callers keep the uid
+check.
+---
+ .../android/server/am/BroadcastController.java   | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/services/core/java/com/android/server/am/BroadcastController.java b/services/core/java/com/android/server/am/BroadcastController.java
+index ef95ad5e5..d7c70a262 100644
+--- a/services/core/java/com/android/server/am/BroadcastController.java
++++ b/services/core/java/com/android/server/am/BroadcastController.java
+@@ -464,8 +464,20 @@ class BroadcastController {
+         // Don't enforce the flag check if we're EITHER registering for only protected
+         // broadcasts, or the receiver is null (a sticky broadcast). Sticky broadcasts should
+         // not be used generally, so we will be marking them as exported by default
+-        boolean requireExplicitFlagForDynamicReceivers = CompatChanges.isChangeEnabled(
+-                DYNAMIC_RECEIVER_EXPLICIT_EXPORT_REQUIRED, callingUid);
++        boolean requireExplicitFlagForDynamicReceivers;
++        if (UserHandle.getAppId(callingUid) == Process.SYSTEM_UID && callerPackage != null
++                && !"android".equals(callerPackage)) {
++            // The uid check resolves android.uid.system against the platform's own target
++            // SDK, so prebuilt system-uid apps built for older SDKs (e.g. the ROG Phone 5
++            // AirTriggers app) crash here. Judge them by their own target SDK instead;
++            // callerPackage was verified against the calling process above.
++            requireExplicitFlagForDynamicReceivers = CompatChanges.isChangeEnabled(
++                    DYNAMIC_RECEIVER_EXPLICIT_EXPORT_REQUIRED, callerPackage,
++                    UserHandle.getUserHandleForUid(callingUid));
++        } else {
++            requireExplicitFlagForDynamicReceivers = CompatChanges.isChangeEnabled(
++                    DYNAMIC_RECEIVER_EXPLICIT_EXPORT_REQUIRED, callingUid);
++        }
+ 
+         // A receiver that is visible to instant apps must also be exported.
+         final boolean unexportedReceiverVisibleToInstantApps =
+-- 
+2.53.0
+

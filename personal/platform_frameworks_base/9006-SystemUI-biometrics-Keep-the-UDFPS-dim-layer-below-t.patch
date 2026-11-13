@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sibin Silvester <sibinsilva@gmail.com>
+Date: Fri, 13 Nov 2026 14:33:11 +0000
+Subject: [PATCH] SystemUI: biometrics: Keep the UDFPS dim layer below the
+ illumination dot
+
+The framework dimming window was flagged as a rounded corners overlay.
+WindowToken assigns such windows COLOR_FADE_LAYER + 1, so the dim was
+composited above UdfpsControllerOverlay and darkened the illumination
+dot. On the ROG Phone 5 the Goodix sensor then read raw_data_mean ~706
+instead of ~2300 and rejected most enrollment samples as low-brightness
+IMAGER_DIRTY. Drop the flag so the dim stays below the overlay, which is
+the same window type and added after it.
+---
+ .../src/com/android/systemui/biometrics/UdfpsHelper.kt      | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
+index 16c68f4ec..97bc7000b 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
+@@ -115,8 +115,10 @@ class UdfpsHelper(
+         // In dim-only-while-illuminating mode the dim is applied through the view alpha alone
+         // so a single client frame shows it; the window itself stays fully opaque.
+         alpha = 1f
+-        privateFlags = WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY or
+-                WindowManager.LayoutParams.PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY
++        // No PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY: WindowToken puts such windows at
++        // COLOR_FADE_LAYER + 1, above the UDFPS overlay, so the dim would cover the
++        // illumination dot and the optical sensor would image a dimmed spot.
++        privateFlags = WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY
+         // Avoid announcing window title
+         accessibilityTitle = " "
+         inputFeatures = WindowManager.LayoutParams.INPUT_FEATURE_SPY
+-- 
+2.53.0
+

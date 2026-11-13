@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sibin Silvester <sibinsilva@gmail.com>
+Date: Fri, 13 Nov 2026 17:33:47 +0000
+Subject: [PATCH] gsi: Don't install the com.android.virt apex
+
+The ROG Phone 5 DSU never activates com.android.virt, so its
+framework-virtualization boot jar is missing from the runtime
+BOOTCLASSPATH. Stop installing the apex. packages/modules/Virtualization
+stays in this tree, and Soong requires its bootclasspath and
+systemserverclasspath fragment jars to stay declared in
+PRODUCT_APEX_BOOT_JARS and PRODUCT_APEX_SYSTEM_SERVER_JARS, so this also
+restores the service-virtualization line that 10b3e55 dropped.
+derive_classpath only adds jars from active apexes, so neither ends up
+on the device.
+---
+ target/product/base_system.mk        | 1 -
+ target/product/default_art_config.mk | 4 ++++
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/target/product/base_system.mk b/target/product/base_system.mk
+index c65dd12..350690a 100644
+--- a/target/product/base_system.mk
++++ b/target/product/base_system.mk
+@@ -86,7 +86,6 @@ PRODUCT_PACKAGES += \
+     $(RELEASE_PACKAGE_TZDATA_MODULE) \
+     com.android.uprobestats \
+     com.android.uwb \
+-    com.android.virt \
+     com.android.wifi \
+     ContactsProvider \
+     content \
+diff --git a/target/product/default_art_config.mk b/target/product/default_art_config.mk
+index b7dbe11..f5d5be3 100644
+--- a/target/product/default_art_config.mk
++++ b/target/product/default_art_config.mk
+@@ -221,6 +221,10 @@ ifeq ($(RELEASE_TELECOM_MAINLINE_MODULE),true)
+ 
+ endif
+ 
++ifeq ($(RELEASE_AVF_ENABLE_LLPVM_CHANGES),true)
++  PRODUCT_APEX_SYSTEM_SERVER_JARS += com.android.virt:service-virtualization
++endif
++
+ # List of jars on the platform that system_server loads dynamically using separate classloaders.
+ # Keep the list sorted library names.
+ PRODUCT_STANDALONE_SYSTEM_SERVER_JARS := \
+-- 
+2.53.0
+

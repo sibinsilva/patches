@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sibin Silvester <sibinsilva@gmail.com>
+Date: Fri, 13 Nov 2026 17:44:51 +0000
+Subject: [PATCH] wifi: Let devices assume 2.4+5 GHz DBS for multi-internet
+
+The multi-internet secondary STA only considers candidates on a band the
+HAL reports as usable together with the primary's. Some older vendor HALs
+don't describe DBS in their radio combinations: the ROG Phone 5's Android
+13 HAL reports mIsDbs=false and single-band combinations only, although
+its QCA6490 runs 2.4 GHz and 5 GHz concurrently. Every candidate was then
+dropped ("band 2 and 1 are not supported simultaneously") and the second
+link never came up.
+
+Treat 2.4 GHz + 5 GHz as supported when persist.sys.phh.wifi.assume_dbs
+is true. Devices that don't set it are unchanged.
+---
+ .../server/wifi/WifiConnectivityManager.java        | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/service/java/com/android/server/wifi/WifiConnectivityManager.java b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+index 6aa53fa..63f014c 100644
+--- a/service/java/com/android/server/wifi/WifiConnectivityManager.java
++++ b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+@@ -443,6 +443,13 @@ public class WifiConnectivityManager {
+         if (band1 == band2) {
+             return false;
+         }
++        // Some older vendor HALs don't describe DBS in their radio combinations (the ROG
++        // Phone 5's Android 13 HAL reports single-band combinations only, although its
++        // QCA6490 runs 2.4 GHz + 5 GHz concurrently). Let such devices opt in.
++        if (android.os.SystemProperties.getBoolean("persist.sys.phh.wifi.assume_dbs", false)
++                && isTwoAndFiveGhz(band1, band2)) {
++            return true;
++        }
+         Set<List<Integer>> supportedBandSet = mWifiNative.getSupportedBandCombinations(
+                 interfaceName);
+         if (supportedBandSet == null) {
+@@ -460,6 +467,12 @@ public class WifiConnectivityManager {
+         return false;
+     }
+ 
++    private static boolean isTwoAndFiveGhz(@ScanResult.WifiBand int band1,
++            @ScanResult.WifiBand int band2) {
++        return (band1 == WifiScanner.WIFI_BAND_24_GHZ && band2 == WifiScanner.WIFI_BAND_5_GHZ)
++                || (band1 == WifiScanner.WIFI_BAND_5_GHZ && band2 == WifiScanner.WIFI_BAND_24_GHZ);
++    }
++
+     /**
+      * Helper method to consolidate handling of scan results when multi internet is enabled.
+      */
+-- 
+2.53.0
+
