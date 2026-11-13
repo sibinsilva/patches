@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sibin Silvester <sibinsilva@gmail.com>
+Date: Fri, 13 Nov 2026 12:50:30 +0000
+Subject: [PATCH] gsi: drop the com.android.virt apex and its boot jar
+
+Virtualization hunks of Doze-off's gsi-product-trim-adjustments
+(patches-17); the vndk symlink part is already in 226d4c4.
+
+The ROG5 DSU never activates com.android.virt, so framework-virtualization
+was missing from the runtime BOOTCLASSPATH and zygote died preloading
+SystemServiceRegistry (NoClassDefFoundError).
+---
+ target/product/base_system.mk        | 1 -
+ target/product/default_art_config.mk | 1 -
+ 2 files changed, 2 deletions(-)
+
+diff --git a/target/product/base_system.mk b/target/product/base_system.mk
+index c65dd12..350690a 100644
+--- a/target/product/base_system.mk
++++ b/target/product/base_system.mk
+@@ -86,7 +86,6 @@ PRODUCT_PACKAGES += \
+     $(RELEASE_PACKAGE_TZDATA_MODULE) \
+     com.android.uprobestats \
+     com.android.uwb \
+-    com.android.virt \
+     com.android.wifi \
+     ContactsProvider \
+     content \
+diff --git a/target/product/default_art_config.mk b/target/product/default_art_config.mk
+index b7dbe11..dca7ca1 100644
+--- a/target/product/default_art_config.mk
++++ b/target/product/default_art_config.mk
+@@ -89,7 +89,6 @@ PRODUCT_APEX_BOOT_JARS := \
+     com.android.tethering:framework-connectivity-b \
+     com.android.tethering:framework-tethering \
+     com.android.uwb:framework-uwb \
+-    com.android.virt:framework-virtualization \
+     com.android.wifi:framework-wifi \
+ 
+ # When we release ondeviceintelligence in NeuralNetworks module
+-- 
+2.53.0
+

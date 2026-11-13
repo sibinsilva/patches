@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: sibinsilva <sibinsilva@gmail.com>
+Date: Mon, 9 Nov 2026 13:07:06 +0000
+Subject: [PATCH] sepolicy: Merge the permissive domain lists on
+ precompiled_sepolicy
+
+---
+ Android.bp | 14 ++++++--------
+ 1 file changed, 6 insertions(+), 8 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index 945371c..e09ff7e 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -710,14 +710,6 @@ precompiled_se_policy_binary {
+     srcs: [
+         ":precompiled_sepolicy_srcs",
+     ],
+-    // TrebleDroid declares these domains as permissive for broad device compat.
+-    // allow them in user builds so the GSI can ship as a user (not userdebug)
+-    // variant while retaining vendor compatibility.
+-    permissive_domains_on_user_builds: [
+-        "phhsu_daemon",
+-        "tkcore",
+-        "ueventd",
+-    ],
+     soong_config_variables: {
+         BOARD_USES_ODMIMAGE: {
+             device_specific: true,
+@@ -729,9 +721,15 @@ precompiled_se_policy_binary {
+     required: [
+         "sepolicy_neverallows",
+     ],
++    // TrebleDroid declares these domains as permissive for broad device compat.
++    // allow them in user builds so the GSI can ship as a user (not userdebug)
++    // variant while retaining vendor compatibility.
+     permissive_domains_on_user_builds: [
+         "backuptool",
+         "su",
++        "phhsu_daemon",
++        "tkcore",
++        "ueventd",
+     ],
+ }
+ 
+-- 
+2.53.0
+

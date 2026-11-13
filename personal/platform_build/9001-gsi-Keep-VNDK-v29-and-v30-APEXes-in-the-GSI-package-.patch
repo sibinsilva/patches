@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: sibinsilva <sibinsilva@gmail.com>
+Date: Mon, 9 Nov 2026 13:05:04 +0000
+Subject: [PATCH] gsi: Keep VNDK v29 and v30 APEXes in the GSI package list
+
+---
+ target/product/gsi/Android.bp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/target/product/gsi/Android.bp b/target/product/gsi/Android.bp
+index 55e7c4f..46722a1 100644
+--- a/target/product/gsi/Android.bp
++++ b/target/product/gsi/Android.bp
+@@ -175,6 +175,8 @@ android_filesystem_defaults {
+         ///////////////////////////////////////////
+         // VNDK
+         ///////////////////////////////////////////
++        "com.android.vndk.v29",
++        "com.android.vndk.v30",
+         "com.android.vndk.v31",
+         "com.android.vndk.v32",
+         "com.android.vndk.v33",
+-- 
+2.53.0
+
